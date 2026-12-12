@@ -6,25 +6,14 @@
 
 node_t *StringParsing(const char *str);
 
-node_t *GetG5(const char *str);
-node_t *GetE(const char *str, int *ptr);
-node_t *GetT(const char *str, int *ptr);
-node_t *GetP(const char *str, int *ptr);
-node_t *GetN(const char *str, int *ptr);
-node_t *GetV(const char *str, int *ptr);
+node_t *GetG5 (const char *str);
+node_t *GetE  (const char *str, int *ptr);
+node_t *GetT  (const char *str, int *ptr);
+node_t *GetPow(const char *str, int *ptr);
+node_t *GetP  (const char *str, int *ptr);
+node_t *GetN  (const char *str, int *ptr);
+node_t *GetV  (const char *str, int *ptr);
 void SyntaxError();
-
-// int main(){
-
-//     tree_t tree = {};
-
-//     const char *str = "10*x+5*(20*4+100*x-4)+5*(1+4*x)$";
-//     tree.root = StringParsing(str);
-
-//     TREE_DUMP(&tree);
-
-//     return 0;
-// }
 
 node_t *StringParsing(const char *str){
     assert(str != NULL);
@@ -75,11 +64,11 @@ node_t *GetT(const char *str, int *ptr){
     assert(ptr != NULL);
     assert(*ptr >= 0);
 
-    node_t *node_val1 = GetP(str, ptr);
+    node_t *node_val1 = GetPow(str, ptr);
     while(str[*ptr] == '*' || str[*ptr] == '/'){
         int op = str[*ptr];
         (*ptr)++;
-        node_t *node_val2 = GetP(str, ptr);
+        node_t *node_val2 = GetPow(str, ptr);
         node_t *node_op = NULL;
         if(op == '*'){
             node_op = _OP(MUL); 
@@ -87,6 +76,23 @@ node_t *GetT(const char *str, int *ptr){
         else{
             node_op = _OP(DIV);
         }
+        TreeNodeLink(node_val1, node_op, LEFT);
+        TreeNodeLink(node_val2, node_op, RIGHT);
+        node_val1 = node_op;
+    } 
+    return node_val1;
+}
+
+node_t *GetPow(const char *str, int *ptr){
+    assert(str != NULL);
+    assert(ptr != NULL);
+    assert(*ptr >= 0);
+
+    node_t *node_val1 = GetP(str, ptr);
+    if(str[*ptr] == '^'){
+        (*ptr)++;
+        node_t *node_val2 = GetP(str, ptr);
+        node_t *node_op = _OP(POW);
         TreeNodeLink(node_val1, node_op, LEFT);
         TreeNodeLink(node_val2, node_op, RIGHT);
         node_val1 = node_op;
