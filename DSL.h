@@ -3,7 +3,11 @@
 
 
 
+
+
 #include "tree.cpp"
+
+node_t EXP = (node_t){.type = NUM, .value = {.int_value = 3}}; //2.718281828459045
 
 
 #define _NUM(val) TreeNewNode(NUM, (elem_t){.int_value = val}, NULL, NULL)
@@ -14,7 +18,10 @@
 #define _SUB(node1, node2) TreeNewNode(OP, (elem_t){.op_value = SUB}, node1, node2)
 #define _MUL(node1, node2) TreeNewNode(OP, (elem_t){.op_value = MUL}, node1, node2)
 #define _DIV(node1, node2) TreeNewNode(OP, (elem_t){.op_value = DIV}, node1, node2)
-
+#define _POW(node1, node2) TreeNewNode(OP, (elem_t){.op_value = POW}, node1, node2)
+#define _LOG(node1, node2) TreeNewNode(OP, (elem_t){.op_value = LOG}, node1, node2)
+#define _LN(node) _LOG(&EXP, node)
+ 
 #define _DL Differentiate(node->left)
 #define _CL TreeDeepCopy(node->left)
 

@@ -31,7 +31,9 @@ enum operations_t{
     ADD = 0,
     SUB,
     MUL,
-    DIV
+    DIV,
+    POW,
+    LOG
 };
 
 enum side_t{
@@ -76,14 +78,15 @@ tree_error_list TreeNodeLink(node_t *node, node_t *parent_node, side_t side);
 void TreeDestructor(tree_t *tree);
 void TreeNodeDestructor(node_t *node);
 
-void TreeDump(tree_t *tree, const char *call_file, const char *call_func, size_t call_line);
-void GetTreePng(tree_t *tree, char *png_tree_filename);
-void CreateNodeDot(node_t *node, FILE *dump_file);
-void GetTreeHtml(tree_t *tree, const char *png_tree_filename, const char *call_file, const char *call_func, size_t call_line);
+void TreeDump(const tree_t *tree, const char *call_file, const char *call_func, size_t call_line);
+void GetTreePng(const tree_t *tree, char *png_tree_filename);
+void CreateNodeDot(const node_t *node, FILE *dump_file);
+void GetTreeHtml(const tree_t *tree, const char *png_tree_filename, const char *call_file, const char *call_func, size_t call_line);
 void TreeHtmlCreateHeader(FILE *dump_file);
 
-int GetCharOp(operations_t op);
-
+const char *GetSymOp(operations_t op);
+node_t *TreeDeepCopy(node_t *node);
+bool TreeFindVar(const node_t *node);
 
 
 node_t *TreeNewNode(type_of_node type, elem_t value, node_t *left, node_t *right){
@@ -265,19 +268,32 @@ node_t *TreeDeepCopy(node_t *node){
     return new_node;
 }
 
-int GetCharOp(operations_t op){
+bool TreeFindVar(const node_t *node){
+    if(node == NULL){
+        return false;
+    }
+    if(node->type == VAR){
+        return true;
+    }
+
+    return (TreeFindVar(node->left) || TreeFindVar(node->right));
+}
+
+const char *GetSymOp(operations_t op){
     switch(op){
-        case ADD: return '+';
-        case SUB: return '-';
-        case MUL: return '*';
-        case DIV: return '/';
-        default:  return '$';
+        case ADD: return "+"  ;
+        case SUB: return "-"  ;
+        case MUL: return "*"  ;
+        case DIV: return "/"  ;
+        case POW: return "^"  ;
+        case LOG: return "log";
+        default:  return "$"  ;
     }
 }
 
 //===================================================================DUMP=========================================================================
 
-void TreeDump(tree_t *tree, const char *call_file, const char *call_func, size_t call_line){
+void TreeDump(const tree_t *tree, const char *call_file, const char *call_func, size_t call_line){
     assert(tree != NULL);
     assert(call_file != NULL);
     assert(call_func != NULL);
@@ -289,7 +305,7 @@ void TreeDump(tree_t *tree, const char *call_file, const char *call_func, size_t
     GetTreeHtml(tree, png_tree_filename, call_file, call_func, call_line); 
 }
 
-void GetTreePng(tree_t *tree, char *png_tree_filename){
+void GetTreePng(const tree_t *tree, char *png_tree_filename){
     assert(tree != NULL);
     assert(png_tree_filename != NULL);
 
@@ -321,7 +337,7 @@ void GetTreePng(tree_t *tree, char *png_tree_filename){
     system(cmd);
 }
 
-void CreateNodeDot(node_t *node, FILE *dump_file){
+void CreateNodeDot(const node_t *node, FILE *dump_file){
     assert(node != NULL);
     assert(dump_file != NULL);
 
@@ -343,8 +359,8 @@ void CreateNodeDot(node_t *node, FILE *dump_file){
             break;
         case OP:
             node_color = OP_COL;
-            fprintf(dump_file, "\tnode%p[shape = circle, style = filled, fillcolor = \"%s\", label = \"%c\"];\n",
-                    node, node_color, GetCharOp(node->value.op_value));
+            fprintf(dump_file, "\tnode%p[shape = circle, style = filled, fillcolor = \"%s\", label = \"%s\"];\n",
+                    node, node_color, GetSymOp(node->value.op_value));
             break;
         default:
             assert(0);
@@ -362,7 +378,7 @@ void CreateNodeDot(node_t *node, FILE *dump_file){
     }
 }
 
-void GetTreeHtml(tree_t *tree, const char *png_tree_filename, const char *call_file, const char *call_func, size_t call_line){
+void GetTreeHtml(const tree_t *tree, const char *png_tree_filename, const char *call_file, const char *call_func, size_t call_line){
     assert(tree != NULL);
     assert(png_tree_filename);
     assert(call_file != NULL);
