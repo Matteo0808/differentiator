@@ -87,6 +87,7 @@ void TreeHtmlCreateHeader(FILE *dump_file);
 const char *GetSymOp(operations_t op);
 node_t *TreeDeepCopy(node_t *node);
 bool TreeFindVar(const node_t *node);
+void TreeReplaceNodeWithChild(tree_t *tree, node_t *node, node_t *node_child);
 
 
 node_t *TreeNewNode(type_of_node type, elem_t value, node_t *left, node_t *right){
@@ -152,15 +153,6 @@ node_t *TreeNodeCreate(type_of_node type, elem_t value){
 tree_error_list TreeNodeLink(node_t *node, node_t *parent_node, side_t side){
     assert(node != NULL);
     assert(parent_node != NULL);
-
-    if(side == LEFT && parent_node->left != NULL){
-        fprintf(stderr, "Left side is already taken\n");
-        return TREE_ERROR_LINK_RIGHT_IS_TAKEN;
-    }
-    if(side == RIGHT && parent_node->right != NULL){
-        fprintf(stderr, "Right side is already taken\n");
-        return TREE_ERROR_LINK_LEFT_IS_TAKEN;
-    }
 
     node->parent = parent_node;
 
@@ -277,6 +269,38 @@ bool TreeFindVar(const node_t *node){
     }
 
     return (TreeFindVar(node->left) || TreeFindVar(node->right));
+}
+
+void TreeReplaceNodeWithChild(tree_t *tree, node_t *node, node_t *node_child){
+    assert(tree != NULL);
+    assert(node != NULL);
+    assert(node_child != NULL);
+    assert(node_child->parent == node);
+    
+    node_t *node_parent = node->parent;
+    node_t *node_old = node;
+    side_t child_side = GetSide(node_child);
+    if(child_side == LEFT){
+        TreeNodeDestructor(node->right);
+    }
+    else{
+        TreeNodeDestructor(node->left);
+    }
+
+    if(node_parent == NULL){
+        node = node_child;
+        tree->root = node;
+        node->parent = NULL;
+    }
+    else{
+        side_t side = GetSide(node);
+        node = node_child;
+        TreeNodeLink(node, node_parent, side);
+    }
+
+    node_old->left = NULL;
+    node_old->right = NULL;
+    TreeNodeDestructor(node_old);
 }
 
 const char *GetSymOp(operations_t op){
