@@ -33,7 +33,17 @@ enum operations_t{
     MUL,
     DIV,
     POW,
-    LOG
+    LOG,
+    EXP,
+    LN,
+    SIN,
+    COS,
+    TAN,
+    COT,
+    SH,
+    CH,
+    TH,
+    CTH
 };
 
 enum side_t{
