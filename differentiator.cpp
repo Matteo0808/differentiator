@@ -26,7 +26,7 @@ enum diff_error_list{
     DIFF_ERROR_DIFFERENTIATING,
 };
 
-const char *GetExpression(const char *input_file, char *buffer);
+bool GetExpression(const char *input_file, char *buffer);
 diff_error_list DifDif(tree_t *eq_tree, tree_t *diff_tree);
 node_t *Differentiate(const node_t *node);
 void DiffErrorProcessing(diff_error_list err);
@@ -49,15 +49,17 @@ void MathError(const char *call_func);
 
 void TexDumpStart(FILE *tex_file);
 void TexDumpEnd(FILE *tex_file);
+void TexDumpReference(tree_t *eq_tree, FILE *file);
 void TexDump(const tree_t *eq_tree, const tree_t *diff_tree);
 void TreeTexDump(const tree_t *tree, FILE *file);
 void TreeNodeTexDump(const node_t *node, FILE *file);
+void TreeTexDumpStep(const node_t *node, const node_t *node_result);
 
 int main(){
 
     diff_error_list err = DIFF_ERROR_NO_ERROR;
 
-    tex_file = fopen(tex_file_name, "a");
+    tex_file = fopen(tex_file_name, "w");
     if(tex_file == NULL){
         err = DIFF_ERROR_FILE_TEX_OPEN;
         DiffErrorProcessing(err);
@@ -66,9 +68,8 @@ int main(){
 
     TexDumpStart(tex_file);
 
-    char buffer[EXPR_SIZE] = {};
-    const char *expression = GetExpression(input_file, buffer);
-    if(expression == NULL){
+    char expression[EXPR_SIZE] = {};    
+    if(GetExpression(input_file, expression) == false){
         err = DIFF_ERROR_FILE_EXPRESSION_OPEN;
         DiffErrorProcessing(err);
         return RETURN_ERROR;
@@ -92,7 +93,7 @@ int main(){
     TexDumpReference(&eq_tree, tex_file);
     
     eq_tree_copy.root = TreeDeepCopy(eq_tree.root);
-    if(eq_tree.root == NULL){
+    if(eq_tree_copy.root == NULL){
         err = DIFF_ERROR_TREE_COPY;
         DiffErrorProcessing(err);
         TreeDestructor(&eq_tree);
@@ -114,6 +115,7 @@ int main(){
 
     TexDumpEnd(tex_file);
 
+    fclose(tex_file);
     TreeDestructor(&eq_tree);
     TreeDestructor(&eq_tree_copy);
     TreeDestructor(&diff_tree);
@@ -121,16 +123,18 @@ int main(){
     return 0;
 }
 
-const char *GetExpression(const char *input_file, char *buffer){
+bool GetExpression(const char *input_file, char *buffer){
     assert(input_file != NULL);
 
     FILE *file = fopen(input_file, "r");
     if(file == NULL){
-        return NULL;
+        return false;
     }
 
     fgets(buffer, EXPR_SIZE, file);
     fclose(file);
+
+    return true;
 }
 
 diff_error_list DifDif(tree_t *eq_tree, tree_t *diff_tree){
@@ -154,48 +158,65 @@ diff_error_list DifDif(tree_t *eq_tree, tree_t *diff_tree){
 node_t *Differentiate(const node_t *node){
     assert(node != NULL);
 
+    if(node->type == OP){
+        fprintf(tex_file, "Вычислим производную:\n\\begin{equation}\n(");
+        TreeNodeTexDump(node, tex_file);
+        fprintf(tex_file, ")'\n\\end{equation}\n\n");
+    }
+
+    node_t *node_result = NULL;
+
     switch(node->type){
-        case NUM:
-            return _NUM(0);
-        case VAR:
-            return _NUM(1);
+        case NUM: node_result = _NUM(0); break;
+        case VAR: node_result = _NUM(1); break;
         case OP:
             switch(node->value.op_value){
-                case ADD: return _ADD(_DL, _DR);
-                case SUB: return _SUB(_DL, _DR);
-                case MUL: return _ADD(_MUL(_DL, _CR), _MUL(_CL, _DR));
-                case DIV: return _DIV(_SUB(_MUL(_DL, _CR), _MUL(_CL, _DR)), _MUL(_CR, _CR));
-                case POW:
+                case ADD: node_result = _ADD(_DL, _DR); break;
+                case SUB: node_result = _SUB(_DL, _DR); break;
+                case MUL: node_result = _ADD(_MUL(_DL, _CR), _MUL(_CL, _DR)); break;
+                case DIV: node_result = _DIV(_SUB(_MUL(_DL, _CR), _MUL(_CL, _DR)), _MUL(_CR, _CR)); break;
+                case POW:{
                     bool base_is_var = TreeFindVar(node->left);
                     bool power_is_var = TreeFindVar(node->right);
                     if(base_is_var == false){
                         if(power_is_var == false){
                             printf("case 2^2\n");
-                            return _NUM(0);
+                            node_result = _NUM(0);
+                            break;
                         }
                         else{
                             printf("case 2^x\n");
-                            return _MUL(_MUL(_POW(_CL, _CR), _LN(_CL)), _DR);
+                            node_result = _MUL(_MUL(_POW(_CL, _CR), _LN(_CL)), _DR);
+                            break;
                         }
                     }
                     else{
                         if(power_is_var == false){
                             printf("case x^2\n");
-                            return _MUL(_MUL(_CR, _POW(_CL, _SUB(_CR, _NUM(1)))), _DL);
+                            node_result = _MUL(_MUL(_CR, _POW(_CL, _SUB(_CR, _NUM(1)))), _DL);
+                            break;
                         }
                         else{
                             printf("case x^x\n");
-                            return _MUL(_EXP(_MUL(_LN(_CL), _CR)), _ADD(_MUL(_DL, _LN(_CR)), _MUL(_CR, _DIV(_DL, _CR))));
+                            node_result = _MUL(_EXP(_MUL(_LN(_CL), _CR)), _ADD(_MUL(_DL, _LN(_CR)), _MUL(_CR, _DIV(_DL, _CR))));
+                            break;
                         }
                     }
-                case SIN: return _MUL(_COS(_CL), _DL);
-                case COS: return _MUL(_NUM(-1), _MUL(_COS(_CL), _DL));
-                case EXP: return _MUL(_EXP(_CL), _DL);
-                case LN:  return _MUL(_DIV(_NUM(1), _CL), _DL);
+                }
+                case SIN: node_result = _MUL(_COS(_CL), _DL); break;
+                case COS: node_result = _MUL(_NUM(-1), _MUL(_SIN(_CL), _DL)); break;
+                case EXP: node_result = _MUL(_EXP(_CL), _DL); break;
+                case LN:  node_result = _MUL(_DIV(_NUM(1), _CL), _DL); break;
+                default:  node_result = NULL; 
             }
-        default:
-            return NULL;
+            break;
+        default: node_result = NULL;
     }
+    if(node_result != NULL){
+        TreeTexDumpStep(node, node_result);
+    }
+
+    return node_result;    
 }
 
 void DiffErrorProcessing(diff_error_list err){
@@ -289,6 +310,9 @@ void Simplify(tree_t *tree, node_t *node){
                 break;
             case DIV:
                 SimplifyDIV(tree, node);
+                break;
+            case POW:
+                SimplifyPOW(tree, node);
                 break;
             case SIN:
                 SimplifySIN(tree, node);
@@ -438,16 +462,17 @@ int GetPriority(const node_t *node){
     }
 
     switch(node->value.op_value){
-        case ADD: return 1;
-        case SUB: return 1;
-        case MUL: return 2;
-        case DIV: return 2;
-        case POW: return 3;
-        case SIN: return 4;
-        case COS: return 4;
-        case EXP: return 4;
-        case LN:  return 4;        
-        default:  assert(0);
+        case DIFF: return 99;
+        case ADD:  return 1;
+        case SUB:  return 1;
+        case MUL:  return 2;
+        case DIV:  return 2;
+        case POW:  return 3;
+        case SIN:  return 4;
+        case COS:  return 4;
+        case EXP:  return 4;
+        case LN:   return 4;        
+        default:   assert(0);
     }
 }
 
@@ -497,6 +522,7 @@ void TexDumpStart(FILE *file){
     fprintf(file, "\\begin{document}\n");
     fprintf(file, "\\maketitle\n");
     fprintf(file, "\\RaggedRight\n");
+    fprintf(file, "Исходное выражение:\n");
 }
 
 void TexDumpEnd(FILE *file){
@@ -544,6 +570,17 @@ void TreeNodeTexDump(const node_t *node, FILE *file){
     }    
     else{
         switch(node->value.op_value){
+            // case DIFF:{
+            //     bool need_p = (node->left->type == OP && node->left->value.op_value != SIN &&
+            //                 node->left->value.op_value != COS && node->left->value.op_value != EXP &&
+            //                 node->left->value.op_value != LN);
+
+            //     if(need_p) fprintf(file, "(");
+            //     TreeNodeTexDump(node->left, file);
+            //     if(need_p) fprintf(file, ")");
+            //     fprintf(file, "'");
+            //     return;
+            // }
             case ADD:{
                 bool left_need_p  = (GetPriority(node->left) < node_priority);
                 bool right_need_p = (GetPriority(node->right) < node_priority);
@@ -637,4 +674,17 @@ void TreeNodeTexDump(const node_t *node, FILE *file){
                 assert(0);
         }
     }
+}
+
+void TreeTexDumpStep(const node_t *node, const node_t *node_result){
+    assert(node != NULL);
+    assert(node_result != NULL);
+
+    fprintf(tex_file, "\\begin{equation}\n");
+    fprintf(tex_file, "(");
+    TreeNodeTexDump(node, tex_file);
+    fprintf(tex_file, ")' = ");
+    TreeNodeTexDump(node_result, tex_file);
+    fprintf(tex_file, "\n");
+    fprintf(tex_file, "\\end{equation}\n\n");
 }

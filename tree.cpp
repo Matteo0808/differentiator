@@ -29,7 +29,8 @@ enum type_of_node{
 
 enum operations_t{
     OP_ERROR = -1,
-    ADD = 0,
+    DIFF = 0,
+    ADD,
     SUB,
     MUL,
     DIV,

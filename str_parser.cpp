@@ -17,7 +17,7 @@ node_t *GetP    (const char *str, int *ptr);
 node_t *GetUF   (const char *str, int *ptr);
 node_t *GetN    (const char *str, int *ptr);
 node_t *GetV    (const char *str, int *ptr);
-void SyntaxError(const char *str, int *ptr);
+void SyntaxError(const char *str, int ptr);
 void PrintSpaces(int number);
 
 
@@ -33,11 +33,11 @@ node_t *GetG5(const char *str){
     int ptr = 0;
     node_t *node_val = GetE(str, &ptr);
     if(node_val == NULL){
-        SyntaxError(str, &ptr);
+        SyntaxError(str, ptr);
         return NULL;
     }
     if(str[ptr] != '$'){
-        SyntaxError(str, &ptr);
+        SyntaxError(str, ptr);
         return NULL;
     }
     ptr++;
@@ -58,7 +58,8 @@ node_t *GetE(const char *str, int *ptr){
         int op = str[*ptr];
         (*ptr)++;
         node_t *node_val2 = GetT(str, ptr);
-        if(node_val1 == NULL){
+        if(node_val2 == NULL){
+            TreeNodeDestructor(node_val1);
             return NULL;
         }
         node_t *node_op = NULL;
@@ -88,7 +89,8 @@ node_t *GetT(const char *str, int *ptr){
         int op = str[*ptr];
         (*ptr)++;
         node_t *node_val2 = GetPow(str, ptr);
-        if(node_val1 == NULL){
+        if(node_val2 == NULL){
+            TreeNodeDestructor(node_val1);
             return NULL;
         }
         node_t *node_op = NULL;
@@ -114,17 +116,18 @@ node_t *GetPow(const char *str, int *ptr){
     if(node_val1 == NULL){
         return NULL;
     }
-    while(str[*ptr] == '^'){
+    if(str[*ptr] == '^'){
         (*ptr)++;
-        node_t *node_val2 = GetP(str, ptr);
+        node_t *node_val2 = GetPow(str, ptr);
         if(node_val2 == NULL){
+            TreeNodeDestructor(node_val1);
             return NULL;
         }
         node_t *node_op = _OP(POW);
         TreeNodeLink(node_val1, node_op, LEFT);
         TreeNodeLink(node_val2, node_op, RIGHT);
         node_val1 = node_op;
-    } 
+    }
     return node_val1;
 }
 
@@ -144,8 +147,8 @@ node_t *GetP(const char *str, int *ptr){
     }
     if(('A' <= str[*ptr] && str[*ptr] <= 'Z') || ('a' <= str[*ptr] && str[*ptr] <= 'z') || str[*ptr] == '_'){
         node_t *node_func = GetUF(str, ptr);
-        if(node_func == NULL){
-            return NULL;
+        if(node_func != NULL){
+            return node_func;
         }
         else{
             return GetV(str, ptr);
@@ -198,6 +201,9 @@ node_t *GetUF(const char *str, int *ptr){
     }
     node_t *node_func = _OP(operation);
     node_t *node_expr = GetP(str, ptr);
+    if(node_expr == NULL){
+        return NULL;
+    }
     TreeNodeLink(node_expr, node_func, LEFT);
     
     return node_func;
@@ -235,16 +241,15 @@ node_t *ErrorNode(){
     return TreeNewNode(TYPE_ERROR, (elem_t){.op_value = OP_ERROR}, NULL, NULL);
 }
 
-void SyntaxError(const char *str, int *ptr){
+void SyntaxError(const char *str, int ptr){
     assert(str != NULL);
     assert(ptr != NULL);
 
-    printf("SyntaxError:\n");
-    PrintSpaces(*ptr);
+    printf("SyntaxError:\n\n");
+    printf("%s\n", str);
+    PrintSpaces(ptr);
     printf("^\n");
-    PrintSpaces(*ptr);
-    printf("|\n");
-    PrintSpaces(*ptr);
+    PrintSpaces(ptr);
     printf("|\n");    
 }
 
