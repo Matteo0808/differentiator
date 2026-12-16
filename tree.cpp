@@ -21,6 +21,7 @@ const char *const BG_COL = "#c0f3ff";
 const char *const SEP_LINE = "____________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________________\n\n\n";
 
 enum type_of_node{
+    TYPE_ERROR = -1,
     NUM = 0,
     VAR = 1,
     OP = 2
@@ -33,17 +34,10 @@ enum operations_t{
     MUL,
     DIV,
     POW,
-    LOG,
-    EXP,
-    LN,
     SIN,
     COS,
-    TAN,
-    COT,
-    SH,
-    CH,
-    TH,
-    CTH
+    EXP,
+    LN,
 };
 
 enum side_t{
@@ -98,7 +92,7 @@ const char *GetSymOp(operations_t op);
 node_t *TreeDeepCopy(node_t *node);
 bool TreeFindVar(const node_t *node);
 void TreeReplaceNodeWithChild(tree_t *tree, node_t *node, node_t *node_child);
-
+void TreeReplaceNodeWithNum(tree_t *tree, node_t *node, int num);
 
 node_t *TreeNewNode(type_of_node type, elem_t value, node_t *left, node_t *right){
 
@@ -313,6 +307,23 @@ void TreeReplaceNodeWithChild(tree_t *tree, node_t *node, node_t *node_child){
     TreeNodeDestructor(node_old);
 }
 
+void TreeReplaceNodeWithNum(tree_t *tree, node_t *node, int num){
+    assert(tree != NULL);
+    assert(node != NULL);
+    
+    node_t *new_node = TreeNewNode(NUM, (elem_t){.int_value = num}, NULL, NULL);
+    node_t *parent_node = node->parent;
+    if(parent_node == NULL){
+        tree->root = new_node;
+        new_node->parent = NULL;
+    }
+    else{
+        side_t side = GetSide(node);
+        TreeNodeLink(new_node, parent_node, side);
+    }
+    TreeNodeDestructor(node);
+}
+
 const char *GetSymOp(operations_t op){
     switch(op){
         case ADD: return "+"  ;
@@ -320,7 +331,10 @@ const char *GetSymOp(operations_t op){
         case MUL: return "*"  ;
         case DIV: return "/"  ;
         case POW: return "^"  ;
-        case LOG: return "log";
+        case LN:  return "ln" ;
+        case SIN: return "sin";
+        case COS: return "cos";
+        case EXP: return "e"  ;
         default:  return "$"  ;
     }
 }
