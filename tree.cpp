@@ -29,8 +29,7 @@ enum type_of_node{
 
 enum operations_t{
     OP_ERROR = -1,
-    DIFF = 0,
-    ADD,
+    ADD = 0,
     SUB,
     MUL,
     DIV,
@@ -94,6 +93,7 @@ node_t *TreeDeepCopy(node_t *node);
 bool TreeFindVar(const node_t *node);
 void TreeReplaceNodeWithChild(tree_t *tree, node_t *node, node_t *node_child);
 void TreeReplaceNodeWithNum(tree_t *tree, node_t *node, int num);
+bool TreeNodeComparison(node_t *node1, node_t *node2);
 
 node_t *TreeNewNode(type_of_node type, elem_t value, node_t *left, node_t *right){
 
@@ -338,6 +338,28 @@ const char *GetSymOp(operations_t op){
         case EXP: return "e"  ;
         default:  return "$"  ;
     }
+}
+
+bool TreeNodeComparison(node_t *node1, node_t *node2){
+    
+    if(node1 == NULL && node2 == NULL){
+        return true;
+    }
+    if(node1 == NULL || node2 == NULL){
+        return false;
+    }
+    if(node1->type != node2->type){
+        return false;
+    }
+    switch(node1->type){
+        case NUM:
+            if(node1->value.int_value != node2->value.int_value) return false;
+        case VAR:
+            if(node1->value.str_value != node2->value.str_value) return false;
+        case OP:
+            if(node1->value.op_value  != node2->value.op_value)  return false;
+    }
+    return TreeNodeComparison(node1->left, node2->left) && TreeNodeComparison(node1->right, node2->right);
 }
 
 //===================================================================DUMP=========================================================================
